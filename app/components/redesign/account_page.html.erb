@@ -1,0 +1,62 @@
+<%= turbo_stream_from account %>
+<div class="su-page" <%= helpers.redesign_list_attributes %>>
+  <div>
+    <%= link_to helpers.accounts_path, class: "su-link su-caption inline-flex items-center gap-1 min-h-8" do %><%= helpers.icon "chevron-left", size: "sm", color: "current" %><%= t("redesign.accounts.back") %><% end %>
+    <%= render Redesign::PageHeader.new(title: title) do |header| %>
+      <% header.with_actions do %>
+        <%= helpers.render "accounts/show/menu", account: account, icon: "settings", label: t("redesign.accounts.settings"), detailed: true %>
+        <%= helpers.render "accounts/redesign/add", account: account %>
+      <% end %>
+    <% end %>
+    <% if subtitle.present? %><p class="su-muted"><%= subtitle %></p><% end %>
+  </div>
+
+  <% if account.draft? %>
+    <section class="su-card flex items-center">
+      <%= render Redesign::Button.new(text: t("accounts.show.header.complete_setup"), href: helpers.edit_account_path(account), data: { turbo_frame: :modal }) %>
+    </section>
+  <% end %>
+  <%= render UI::Account::HealthStatus.new(account: account) %>
+
+  <% if loan_chart? %>
+    <%= render UI::Account::Chart.new(account: account, period: chart_period, view: chart_view, loan_chart: loan_chart, extra_repayment: extra_repayment) %>
+  <% else %>
+    <section class="su-card">
+      <div class="flex flex-wrap justify-between items-start gap-x-6 gap-y-3 mb-6">
+        <div class="min-w-0">
+          <p class="su-muted"><%= balance_label %></p>
+          <p class="<%= class_names("su-figure-hero privacy-sensitive", "su-figure--long": helpers.whole_money(account.balance_money).length > Redesign::AnswerCard::LONG_FIGURE) %>"><%= helpers.whole_money(account.balance_money) %></p>
+          <% if converted_balance %><p class="su-caption su-muted privacy-sensitive"><%= helpers.whole_money(converted_balance) %></p><% end %>
+          <% if change %><p class="su-strong <%= change_tone %>"><%= helpers.redesign_period_change(change, chart_period) %></p><% end %>
+        </div>
+        <%= render Redesign::Segmented.new(label: t("redesign.period.label"), items: helpers.redesign_period_items(chart_period)) %>
+      </div>
+      <% if series.count > 1 %>
+        <%= render Redesign::LineChart.new(
+              points: helpers.redesign_chart_points(series),
+              height: 200,
+              label: t("redesign.accounts.balance_chart", name: account.name, amount: helpers.whole_money(account.balance_money)),
+              axis: [ helpers.redesign_date(series.first.date, :short), helpers.redesign_day(series.last.date) ]) %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if (coverage_start = fx_coverage_start_date) %>
+    <%= render DS::Alert.new(message: t("accounts.show.limited_fx_history_warning", date: l(coverage_start, format: :long)), variant: :warning) %>
+  <% end %>
+
+  <% if tabs.many? %>
+    <%= render DS::Tabs.new(active_tab: active_tab, url_param_key: "tab") do |container| %>
+      <% container.with_nav(classes: "w-max max-w-full overflow-x-auto") do |nav| %>
+        <% tabs.each do |tab| %>
+          <% nav.with_btn(id: tab, label: t("accounts.show.tabs.#{tab}", default: tab.to_s.humanize), classes: "px-6 whitespace-nowrap") %>
+        <% end %>
+      <% end %>
+      <% tabs.each do |tab| %>
+        <% container.with_panel(tab_id: tab) { tab_content_for(tab) } %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= tab_content_for(tabs.first) %>
+  <% end %>
+</div>

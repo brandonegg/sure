@@ -1,5 +1,22 @@
 <%= content_for :page_title, t(".page_title") %>
 
+<%= settings_section title: t(".design_title"), subtitle: t(".design_subtitle") do %>
+  <%= form_with url: settings_appearance_path, method: :patch, class: "p-3", data: { turbo: false, controller: "auto-submit-form", auto_submit_form_trigger_event_value: "change" } do %>
+    <fieldset class="grid gap-3 sm:grid-cols-2">
+      <legend class="sr-only"><%= t(".design_title") %></legend>
+      <% User::DESIGNS.each do |design| %>
+        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-secondary p-4 hover:bg-surface-hover [&:has(input:checked)]:bg-surface-hover [&:has(input:checked)]:border-primary">
+          <%= radio_button_tag "user[design]", design, @user.design == design, id: "user_design_#{design}", class: "mt-1", data: { auto_submit_form_target: "auto" } %>
+          <span class="text-sm space-y-1">
+            <span class="block text-primary font-medium"><%= t(".design_#{design}") %></span>
+            <span class="block text-secondary"><%= t(".design_#{design}_description") %></span>
+          </span>
+        </label>
+      <% end %>
+    </fieldset>
+  <% end %>
+<% end %>
+
 <%= settings_section title: t(".theme_title"), subtitle: t(".theme_subtitle") do %>
   <div data-controller="theme" data-theme-user-preference-value="<%= @user.theme %>">
     <%= form_with model: @user, class: "flex flex-col md:flex-row justify-between items-center gap-4", id: "theme_form",

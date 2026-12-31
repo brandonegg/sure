@@ -1,11 +1,17 @@
-<%# locals: (account:) %>
+<%# locals: (account:, icon: nil, label: nil, detailed: false) %>
 
 <% permission = account.permission_for(Current.user) %>
 <% bulk_reconciliation = Current.family&.manual_reconciliation? &&
      account.manual? &&
      permission.in?([ :owner, :full_control ]) &&
      account.transactions.exists? %>
-<%= render DS::Menu.new(testid: "account-menu") do |menu| %>
+<%= render DS::Menu.new(testid: "account-menu", variant: icon ? "button" : "icon") do |menu| %>
+  <% if icon %>
+    <% menu.with_button(class: "su-iconbtn", aria: { label: label }) { icon(icon, color: "current") } %>
+  <% end %>
+  <% if detailed %>
+    <% menu.with_item(variant: "link", text: t("redesign.accounts.detailed"), href: account_path(account, view: "detailed"), icon: "list-checks") %>
+  <% end %>
   <% if permission.in?([ :owner, :full_control ]) %>
     <% menu.with_item(variant: "link", text: t(".edit"), href: edit_account_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
   <% end %>

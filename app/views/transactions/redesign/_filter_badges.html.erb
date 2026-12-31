@@ -1,0 +1,17 @@
+<%# What the list is narrowed to, each with its own way out. The search box and
+    the Money in chip already show themselves. %>
+<% filters = @q.to_h.except("search", "amount_operator").compact_blank %>
+<% filters = filters.except("types") if Array(filters["types"]) == [ "income" ] %>
+<% if filters.any? %>
+  <ul class="flex flex-wrap items-center gap-2">
+    <% filters.each do |key, value| %>
+      <% if key == "amount" %>
+        <%= render "transactions/searches/filters/badge", param_key: "amount", param_value: "#{transaction_amount_operator_label(@q[:amount_operator])} #{value}" %>
+      <% else %>
+        <% Array(value).compact_blank.each do |item| %>
+          <%= render "transactions/searches/filters/badge", param_key: key, param_value: item %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </ul>
+<% end %>

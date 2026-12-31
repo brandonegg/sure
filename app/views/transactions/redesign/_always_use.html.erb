@@ -1,0 +1,26 @@
+<%# locals: (entry:, category:) %>
+<%# Creating the rule opens the same confirmation as the rule form does, where
+    the person decides whether past transactions change too. %>
+<% rule = redesign_category_rule(entry.name, category) %>
+<div class="flex items-center gap-4 min-h-11">
+  <% if rule %>
+    <span class="grow"><%= t("redesign.transactions.always_uses", category: category.name, name: entry.name) %></span>
+    <%= link_to t("redesign.transactions.edit_rule"), edit_rule_path(rule), class: "su-link su-caption shrink-0", data: { turbo_frame: :modal } %>
+  <% else %>
+    <span class="grow" id="<%= dom_id(entry, :always_use) %>"><%= t("redesign.transactions.always_use", category: category.name, name: entry.name) %></span>
+    <%= form_with url: rules_path, method: :post, class: "contents", data: { turbo_frame: :modal } do %>
+      <% {
+           "rule[resource_type]" => "transaction",
+           "rule[name]" => entry.name,
+           "rule[conditions_attributes][0][condition_type]" => "transaction_name",
+           "rule[conditions_attributes][0][operator]" => "like",
+           "rule[conditions_attributes][0][value]" => entry.name,
+           "rule[actions_attributes][0][action_type]" => "set_transaction_category",
+           "rule[actions_attributes][0][value]" => category.id
+         }.each do |name, value| %>
+        <%= hidden_field_tag name, value, id: nil %>
+      <% end %>
+      <button type="submit" class="su-toggle" role="switch" aria-checked="false" aria-labelledby="<%= dom_id(entry, :always_use) %>"></button>
+    <% end %>
+  <% end %>
+</div>

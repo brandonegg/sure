@@ -25,6 +25,23 @@ and existing [`DS::*` components](../../app/components/DS/) before building UI.
 For templates, Hotwire, Stimulus and localization guidance, see the
 [UI guide](ui.md).
 
+## Redesign and classic
+
+People choose between two designs under **Settings → Appearance**. The choice is
+stored in `users.preferences["design"]`; `DEFAULT_UI_DESIGN` sets the default.
+
+- Redesigned templates are Rails variants, `<template>.html+redesign.erb`, chosen
+  in [`Redesignable`](../../app/controllers/concerns/redesignable.rb). A page
+  without one renders its classic template inside the redesigned layout.
+- Styles live in [`redesign.css`](../../app/assets/stylesheets/redesign.css),
+  which loads only for the redesign and is scoped to `html[data-design="redesign"]`.
+  Its `Redesign::*` components are in
+  [`app/components/redesign/`](../../app/components/redesign/).
+- Keep both designs working when you change a controller, a shared partial or a
+  Turbo Stream target. Tests use the classic design; call `use_redesign(user)` from
+  [`redesign_test_helper.rb`](../../test/support/redesign_test_helper.rb) to test
+  the other one.
+
 ## Tables
 
 Render data tables with [`DS::Table`](../../app/components/DS/table.rb), not

@@ -1,0 +1,71 @@
+<%# locals: (report:) %>
+<% redesigned_page(t("redesign.nav.reports")) %>
+<% name = @nav[:label] %>
+<div class="su-page">
+  <%= render Redesign::PageHeader.new(title: t("redesign.nav.reports")) do |header| %>
+    <% header.with_actions do %>
+      <%= render Redesign::MonthNav.new(
+            name: name,
+            previous_href: reports_path(start_date: @nav[:prev_start], end_date: @nav[:prev_end]),
+            next_href: (reports_path(start_date: @nav[:next_start], end_date: @nav[:next_end]) unless @nav[:at_latest])) do %>
+        <%= render DS::Popover.new(variant: "button") do |popover| %>
+          <% popover.with_button(class: "su-btn su-btn--text su-strong text-primary px-2!", aria: { label: "#{t("redesign.budget.pick_month")}, #{name}" }) { name } %>
+          <% popover.with_custom_content do %>
+            <%= render "reports/period_picker", period_type: @period_type, start_date: @start_date %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <%= render Redesign::IconButton.new(icon: "download", label: t("redesign.reports.download"), fill: true,
+            href: export_transactions_reports_path(format: :csv, period_type: @period_type, start_date: @start_date, end_date: @end_date), data: { turbo: false }) %>
+    <% end %>
+  <% end %>
+
+  <% kept, income, expense = report.kept, report.income, report.expense %>
+  <% widest = [ income, expense ].max.amount %>
+  <% share = income.zero? ? 0 : (kept.amount / income.amount * 100).round %>
+  <% note = if !report.any? then t("redesign.reports.even")
+     elsif kept.negative? then t("redesign.reports.overspent_note")
+     elsif share > 50 then t("redesign.reports.kept_most")
+     else t("redesign.reports.kept_share", percent: number_to_percentage(share, precision: 0))
+     end %>
+  <%= render Redesign::AnswerCard.new(label: kept.negative? ? t("redesign.reports.overspent") : t("redesign.reports.kept"), figure: whole_money(kept.abs)) do |card| %>
+    <% card.with_note { note } %>
+    <% card.with_plot do %>
+      <div class="flex flex-col justify-center gap-6 h-full">
+        <% [ [ t("redesign.reports.money_in"), income, nil ], [ t("redesign.reports.money_out"), expense, "var(--su-on-hero)" ] ].each do |label, money, fill| %>
+          <div>
+            <div class="su-axis mt-0! mb-2"><span><%= label %></span><span class="su-strong privacy-sensitive su-on-hero"><%= whole_money(money) %></span></div>
+            <%= render Redesign::Meter.new(percent: widest.zero? ? 0 : money.amount / widest * 100, label: "#{label}, #{whole_money(money)}", fill: fill) %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="su-cols">
+    <%= render Redesign::Card.new(title: t("redesign.reports.went"), link: { text: t("redesign.reports.all_categories"), href: budget_path(Budget.date_to_param(@start_date)) }) do %>
+      <%= render "reports/redesign/shares", shares: report.spending, empty: t("redesign.reports.nothing_out"), period: report.period %>
+    <% end %>
+
+    <div class="su-stack">
+      <%= render Redesign::Card.new(title: t("redesign.reports.came_from")) do %>
+        <%= render "reports/redesign/shares", shares: report.income_sources, empty: t("redesign.reports.nothing_in"), period: report.period %>
+      <% end %>
+
+      <%= render Redesign::Card.new(title: t("redesign.reports.last_months")) do |card| %>
+        <% card.with_aside do %>
+          <div class="su-legend su-caption"><span><i></i><%= t("redesign.reports.in") %></span><span><i></i><%= t("redesign.reports.out") %></span></div>
+        <% end %>
+        <% months = report.months.map do |month|
+             Redesign::BarPairs::Month.new(
+               label: l(month.date, format: "%b"), income: month.income.amount, expense: month.expense.amount,
+               income_text: "#{t("redesign.reports.in")} #{whole_money(month.income)}", expense_text: "#{t("redesign.reports.out")} #{whole_money(month.expense)}",
+               current: month.date == report.period.start_date)
+           end %>
+        <%= render Redesign::BarPairs.new(months: months, label: t("redesign.reports.chart", from: l(report.months.first.date, format: "%B"), to: l(report.months.last.date, format: "%B"))) %>
+      <% end %>
+    </div>
+  </div>
+
+  <p class="text-center"><%= link_to t("redesign.reports.detailed"), reports_path(view: "detailed", start_date: @start_date, end_date: @end_date), class: "su-link su-caption" %></p>
+</div>

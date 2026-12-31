@@ -3,6 +3,8 @@ class ApplicationController < ActionController::Base
           SelfHostable, StoreLocation, Impersonatable, Breadcrumbable,
           FeatureGuardable, Notifiable, SafePagination, AccountAuthorizable,
           PreviewGateable
+  # After the block above, so the signed-in user is known when it runs.
+  include Redesignable
   include Pundit::Authorization
   include CodespacesForgeryProtection
   include WebUsageTracking

@@ -1178,6 +1178,19 @@ class User < ApplicationRecord
   end
 
   # Transactions preferences management
+  DESIGNS = %w[redesign classic].freeze
+
+  # The design this person chose, or the instance default until they do.
+  def design
+    chosen = preferences&.dig("design")
+    DESIGNS.include?(chosen) ? chosen : Rails.configuration.x.ui.default_design
+  end
+
+  # The intro layout is a chat-only shell with no redesigned counterpart.
+  def redesigned_ui?
+    design == "redesign" && !ui_layout_intro?
+  end
+
   def show_split_grouped?
     preferences&.dig("show_split_grouped") != false
   end

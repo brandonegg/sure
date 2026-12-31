@@ -1,0 +1,6 @@
+<%# locals: (name:, path:, icon:, active:) %>
+
+<%= link_to path, class: "su-tab", aria: { current: ("page" if active) } do %>
+  <%= icon icon, size: "lg", color: "current" %>
+  <span><%= name %></span>
+<% end %>

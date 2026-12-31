@@ -1,0 +1,16 @@
+<%# locals: (home:) %>
+<%= render Redesign::Card.new(title: t("redesign.home.coming_up"), class: "max-lg:order-6") do %>
+  <div class="su-rows">
+    <% home.upcoming.each do |payment| %>
+      <% income = payment.amount.negative? && !payment.series.transfer? %>
+      <%= render Redesign::Row.new(
+            name: payment.series.merchant&.name || payment.series.name,
+            detail: redesign_date(payment.date, :medium),
+            amount: "#{"+" if income}#{format_money(payment.amount.abs)}",
+            tone: ("su-pos" if income)
+          ) do |slot| %>
+        <% slot.with_lead { render Redesign::IconTile.new(icon: payment.series.transfer? ? "arrow-left-right" : "calendar-clock") } %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

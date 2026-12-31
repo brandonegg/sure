@@ -13,6 +13,11 @@ class Transactions::CategorizesController < ApplicationController
     )
 
     if groups.empty?
+      if Current.user.redesigned_ui?
+        @total_uncategorized = uncategorized_count
+        return render :done
+      end
+
       redirect_to transactions_path, notice: t(".all_done") and return
     end
 

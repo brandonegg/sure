@@ -1,0 +1,101 @@
+<% redesigned_page(t("redesign.nav.budget")) %>
+<% state = budget_categories_view_state(@budget) %>
+<% month = redesign_month_name(@budget.start_date) %>
+<% custom_month = @budget.start_date.day != 1 %>
+<div class="su-page">
+  <header class="su-head">
+    <h1 class="su-title"><span class="max-lg:hidden"><%= t("redesign.nav.budget") %></span><span class="lg:hidden"><%= custom_month ? @budget.name : month %></span></h1>
+    <div class="su-head__act">
+      <%= render Redesign::MonthNav.new(
+            name: @budget.name,
+            previous_href: (budget_path(@budget.previous_budget_param, **budget_owner_query) if @budget.previous_budget_param),
+            next_href: (budget_path(@budget.next_budget_param, **budget_owner_query) if @budget.next_budget_param),
+            compact: true) do %>
+        <%= render DS::Popover.new(variant: "button") do |popover| %>
+          <% popover.with_button(class: "su-btn su-btn--text su-strong text-primary px-2!", aria: { label: "#{t("redesign.budget.pick_month")}, #{@budget.name}" }) { @budget.name } %>
+          <% popover.with_custom_content do %>
+            <%= render "budgets/picker", family: Current.family, year: @budget.start_date.year %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% if @editable && @budget.initialized? %>
+        <%= render Redesign::Button.new(text: t("redesign.budget.edit"), variant: :quiet, href: budget_budget_categories_path(@budget, **budget_owner_query)) %>
+      <% end %>
+    </div>
+  </header>
+
+  <% if @switch_options.present? && @switch_options.size > 1 %>
+    <%= render "budgets/owner_switcher", switch_options: @switch_options, switch_path: ->(owner) { budget_path(@budget.to_param, owner: owner) } %>
+  <% end %>
+
+  <% over = state[:over_budget_groups].flat_map { |group| [ group.budget_category, *group.budget_subcategories ] }.select(&:any_over_budget?) %>
+  <% over << state[:uncategorized_budget_category] if state[:show_over_budget_uncategorized] %>
+
+  <div class="su-split su-flatten">
+    <div class="su-stack">
+      <%= render "budgets/redesign/hero", budget: @budget %>
+
+      <% if !@budget.initialized? && @editable %>
+        <%= render "budgets/redesign/set_up", budget: @budget, source_budget: @source_budget, month: month %>
+      <% elsif @budget.initialized? && @budget.available_to_allocate.negative? %>
+        <section class="su-card flex items-center gap-4 max-lg:order-2">
+          <p class="grow"><%= t("redesign.budget.over_allocated") %></p>
+          <% if @editable %><%= render Redesign::Button.new(text: t("redesign.budget.fix"), variant: :quiet, href: budget_budget_categories_path(@budget, **budget_owner_query)) %><% end %>
+        </section>
+      <% end %>
+
+      <% groups = state[:on_track_groups] %>
+      <% groups = groups.select { |group| group.budget_category.actual_spending.positive? }.sort_by { |group| -group.budget_category.actual_spending } unless @budget.initialized? %>
+      <% uncategorized = state[:uncategorized_budget_category] if state[:show_on_track_uncategorized] && (@budget.initialized? || state[:uncategorized_budget_category].actual_spending.positive?) %>
+      <% if @budget.initialized? || groups.any? || uncategorized %>
+        <%= render Redesign::Card.new(title: @budget.initialized? ? t("redesign.budget.on_track") : t("redesign.budget.where_it_went"), class: "max-lg:order-4") do %>
+          <% if groups.any? || uncategorized %>
+            <div class="su-rows">
+              <% groups.each do |group| %>
+                <%= render "budgets/redesign/group", budget: @budget, group: group %>
+              <% end %>
+              <% if uncategorized %>
+                <div class="su-budgetrow">
+                  <%= render "budgets/redesign/row", budget_category: uncategorized %>
+                  <span class="su-budgetrow__end"></span>
+                </div>
+              <% end %>
+            </div>
+          <% else %>
+            <%= render Redesign::EmptyState.new(icon: "target", title: t("redesign.budget.nothing"), text: t("redesign.budget.nothing_text")) %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="su-stack">
+      <% if over.any? %>
+        <%= render Redesign::Card.new(title: t("redesign.budget.over"), class: "max-lg:order-3") do |card| %>
+          <% top_level = over.reject { |item| item.subcategory? && over.any? { |other| other.category.id == item.category.parent_id } } %>
+          <% excess = top_level.select(&:over_budget?).sum { |item| -item.available_to_spend } %>
+          <% if excess.positive? %>
+            <% card.with_aside do %>
+              <span class="su-tag su-caption su-strong privacy-sensitive"><%= t("redesign.budget.amount_over", amount: whole_money(Money.new(excess, @budget.currency))) %></span>
+            <% end %>
+          <% end %>
+          <div class="su-rows">
+            <% over.each do |budget_category| %>
+              <%= render "budgets/redesign/row", budget_category: budget_category %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= render Redesign::Card.new(title: t("redesign.budget.money_in"), class: "max-lg:order-5") do %>
+        <p class="su-figure-medium privacy-sensitive"><%= whole_money(@budget.actual_income_money) %></p>
+        <% if @budget.expects_income? %>
+          <p class="su-muted"><%= t("redesign.budget.expected_html", amount: tag.span(whole_money(@budget.expected_income_money), class: "privacy-sensitive")) %></p>
+        <% end %>
+      <% end %>
+
+      <% if preview_features_enabled? %>
+        <div class="max-lg:order-6"><%= render "budgets/available_cash", budget: @budget %></div>
+      <% end %>
+    </div>
+  </div>
+</div>

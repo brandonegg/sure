@@ -1,0 +1,16 @@
+<%# locals: (shares:, empty:, period:) %>
+<% if shares.any? %>
+  <div class="su-rows">
+    <% shares.each do |share| %>
+      <%= render Redesign::Row.new(
+            name: share.category.display_name,
+            href: category_spending_path(share.category, period),
+            amount: whole_money(share.total),
+            amount_detail: share.percent < 1 ? t("redesign.reports.under_one") : number_to_percentage(share.percent, precision: 0)) do |row| %>
+        <% row.with_lead { render(Redesign::IconTile.for_category(share.category)) } %>
+      <% end %>
+    <% end %>
+  </div>
+<% else %>
+  <p class="su-muted"><%= empty %></p>
+<% end %>

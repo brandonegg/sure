@@ -1,0 +1,6 @@
+<%= render DS::Dialog.new(data: { sheet: true }, scrollable: false, content_class: "su-dialog") do |dialog| %>
+  <% dialog.with_header(title: t("redesign.add_transaction")) %>
+  <% dialog.with_body do %>
+    <%= render "form", transfer: @transfer %>
+  <% end %>
+<% end %>

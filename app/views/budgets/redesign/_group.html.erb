@@ -1,0 +1,34 @@
+<%# locals: (budget:, group:) %>
+<%# A category that has subcategories opens in place. The others go straight to
+    their details. Under a category that is over budget, only its on-track
+    subcategories belong here. %>
+<% if budget.initialized? && !group.budget_category.visible_on_track? %>
+  <% group.budget_subcategories.each do |budget_category| %>
+    <div class="su-budgetrow">
+      <%= render "budgets/redesign/row", budget_category: budget_category %>
+      <span class="su-budgetrow__end"></span>
+    </div>
+  <% end %>
+<% elsif group.budget_subcategories.any? %>
+  <details class="su-group">
+    <summary class="su-budgetrow">
+      <%= render "budgets/redesign/row", budget_category: group.budget_category, linked: false %>
+      <span class="su-budgetrow__end flex justify-center"><%= icon "chevron-down", size: "sm", color: "current", class: "su-group__chevron" %></span>
+    </summary>
+    <div class="su-group__inside">
+      <% group.budget_subcategories.each do |budget_category| %>
+        <div class="su-budgetrow">
+          <%= render "budgets/redesign/row", budget_category: budget_category, small: true %>
+          <span class="su-budgetrow__end"></span>
+        </div>
+      <% end %>
+      <%= link_to t("redesign.budget.see_details", name: group.budget_category.category.display_name), budget_budget_category_path(budget, group.budget_category, **budget_owner_query),
+            class: "su-btn su-btn--text su-caption su-strong", data: { turbo_frame: "drawer" } %>
+    </div>
+  </details>
+<% else %>
+  <div class="su-budgetrow">
+    <%= render "budgets/redesign/row", budget_category: group.budget_category %>
+    <span class="su-budgetrow__end"></span>
+  </div>
+<% end %>

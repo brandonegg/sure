@@ -31,7 +31,7 @@ class PagesController < ApplicationController
   # anywhere. Customize mode, the period picker and each widget's own month
   # links and filter forms carry them along, so changing one control doesn't
   # jump the other widgets back to their defaults.
-  DASHBOARD_VIEW_PARAMS = [ :start_date, :end_date, :money_flow_month, :spending_month, :spending_compare_months, :cashflow_month, { money_flow_account_ids: [], spending_category_ids: [], cashflow_account_ids: [] } ].freeze
+  DASHBOARD_VIEW_PARAMS = [ :view, :start_date, :end_date, :money_flow_month, :spending_month, :spending_compare_months, :cashflow_month, { money_flow_account_ids: [], spending_category_ids: [], cashflow_account_ids: [] } ].freeze
 
   # How many earlier months the spending chart can overlay.
   SPENDING_COMPARE_MONTHS = (1..5).freeze
@@ -46,6 +46,13 @@ class PagesController < ApplicationController
   def dashboard
     if Current.user&.ui_layout_intro?
       redirect_to chats_path and return
+    end
+
+    # The redesigned Home needs none of the widgets built below. They stay
+    # available to it as the detailed dashboard.
+    if Current.user&.redesigned_ui? && params[:view] != "detailed"
+      @home = Redesign::HomePage.new(family: Current.family, user: Current.user)
+      return
     end
 
     @balance_sheet = Current.family.balance_sheet

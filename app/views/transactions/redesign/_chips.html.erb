@@ -1,0 +1,26 @@
+<% money_in = Array(@q[:types]) == [ "income" ] %>
+<% other_filters = @q.to_h.except("search", "amount_operator").compact_blank.any? && !money_in %>
+<div class="su-chips su-chips--scroll">
+  <%= link_to t("redesign.transactions.all"), transactions_path(clear_filters: true), class: "su-chip su-caption su-strong", aria: { pressed: (!money_in && !other_filters).to_s }, role: "button" %>
+  <% if @uncategorized_count.positive? %>
+    <%= link_to transactions_categorize_path, class: "su-chip su-caption su-strong" do %>
+      <%= t("redesign.transactions.to_review") %> <span class="su-count"><%= @uncategorized_count %></span>
+    <% end %>
+  <% end %>
+  <%= link_to t("redesign.transactions.money_in"), money_in ? transactions_path(clear_filters: true) : transactions_path(q: { types: [ "income" ] }), class: "su-chip su-caption su-strong", aria: { pressed: money_in.to_s }, role: "button" %>
+  <%= form_with url: transactions_path, scope: :q, method: :get, class: "contents", data: { turbo_frame: "_top" } do |form| %>
+    <%= form.hidden_field :search, value: @q[:search], id: nil if @q[:search].present? %>
+    <%= form.hidden_field :budget_id, value: @q[:budget_id], id: nil if @q[:budget_id] %>
+    <%= render DS::Popover.new(variant: "button", no_padding: true, placement: "bottom-start") do |popover| %>
+      <% popover.with_button(class: "su-chip su-caption su-strong", aria: { pressed: other_filters.to_s }) do %>
+        <%= icon "sliders-horizontal", size: "sm", color: "current" %><%= t("redesign.transactions.filter") %>
+      <% end %>
+      <% popover.with_custom_content do %>
+        <%= turbo_frame_tag "transaction-filters", src: filters_transactions_path(q: @q), loading: :lazy, data: { action: "turbo:frame-load->DS--popover#focusFirstElement" } do %>
+          <%= render "transactions/redesign/active_filters", except: [ :search, :budget_id ] %>
+          <%= render "transactions/searches/menu_loading" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

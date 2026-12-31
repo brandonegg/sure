@@ -1,0 +1,200 @@
+---
+en:
+  redesign:
+    add: Add
+    add_transaction: Add transaction
+    hide_amounts: Hide amounts
+    where_it_went: Where it went
+    more: More
+    close: Close
+    nav:
+      label: Main
+      home: Home
+      transactions: Transactions
+      budget: Budget
+      accounts: Accounts
+      reports: Reports
+      ask: Ask Sure
+      plan: Plan
+      portfolio: Portfolio
+      insights: Insights
+    month:
+      previous: Previous month
+      next: Next month
+    day:
+      today: Today
+      yesterday: Yesterday
+      long: "%A, %B %-d"
+      medium: "%A, %b %-d"
+      short: "%b %-d"
+    home:
+      greeting: Hi, %{name}
+      left_to_spend: Left to spend in %{month}
+      over_budget: Over budget in %{month}
+      spent: Spent in %{month}
+      no_budget: Set a budget to see how much you have left.
+      see_budget: See budget
+      set_budget: Set a budget
+      budget_limit: "%{amount} budget"
+      spent_by: "%{date}, %{amount} spent"
+      spending_chart: Spending so far this month, reaching %{amount}
+      spent_of_budget_html:
+        zero: You've spent %{spent} of your %{budget} budget, and today is the last day.
+        one: You've spent %{spent} of your %{budget} budget, with 1 day to go.
+        other: You've spent %{spent} of your %{budget} budget, with %{count} days to go.
+      all_spending: All spending
+      nothing_spent: Nothing spent yet this month.
+      latest: Latest
+      see_all: See all
+      to_review:
+        one: 1 to review
+        other: "%{count} to review"
+      review_now: Review now
+      coming_up: Coming up
+      detailed: Detailed dashboard
+      empty_title: Add your first account
+      empty_text: Connect a bank or add an account by hand to see your money here.
+    transactions:
+      pending: Pending
+      excluded: Excluded
+      transfer: Transfer
+      trade: Trade
+      balance_update: Balance update
+      uncategorized: Uncategorized
+      none: No transactions yet.
+      split_into: Split
+      day_spent: "%{amount} spent"
+      day_received: "%{amount} in"
+      search: Search transactions
+      search_placeholder: Search name or note
+      all: All
+      to_review: To review
+      money_in: Money in
+      filter: Filter
+      select_several: Select several
+      no_match_title: Nothing matches
+      no_match_text: Try a shorter word, or clear the filter.
+      details: Transaction details
+      category: Category
+      always_use: Always use %{category} for %{name}
+      always_uses: Always uses %{category} for %{name}
+      edit_rule: Edit rule
+      note: Note
+      add_note: Add a note
+      split: Split
+      more_details: More details
+    accounts:
+      add: Add account
+      net_worth: Net worth
+      net_worth_chart: Net worth this month, now %{amount}
+      change_this_month_html: "%{amount} this month"
+      own: What you own
+      owe: What you owe
+      count:
+        one: 1 account
+        other: "%{count} accounts"
+      not_counted: Not counted
+      manage: Manage accounts
+      sync: Sync now
+      back: Accounts
+      settings: Account settings
+      balance: Balance
+      balance_updated: Balance, updated %{day}
+      balance_chart: Balance of %{name}, now %{amount}
+      detailed: Search, filter and select
+      no_activity: No activity yet
+      no_activity_text: Transactions for this account will show up here.
+    save: Save
+    add_form:
+      where: Where
+      where_placeholder: Shop, person or company
+      more_fields: Add note or tags
+      transfer_fields: Add tags or bank charges
+    review:
+      title: Review
+      close: Close review
+      progress: Review progress
+      left:
+        one: 1 left
+        other: "%{count} left"
+      position: "%{current} of %{total}"
+      similar: "%{count} transactions, %{amount} in all"
+      question: What was this for?
+      suggested: Suggested
+      other: Other category
+      pick: Pick a category
+      find: Find a category
+      none_found: No category matches.
+      skip: Skip
+      saved: "Saved to %{category}"
+      undo: Undo
+      caught_up: You're all caught up
+      caught_up_text: Every transaction has a category.
+      skipped: That's everything for now
+      skipped_text:
+        one: 1 transaction still needs a category.
+        other: "%{count} transactions still need a category."
+      start_over: Go through them again
+      done: Done
+    budget:
+      left: Left to spend
+      over: Over budget
+      spent_label: Spent
+      spent: "%{amount} spent"
+      budget: "%{amount} budget"
+      meter: "%{spent} spent of %{budget}"
+      amount_left: "%{amount} left"
+      amount_over: "%{amount} over"
+      of: "of %{amount}"
+      no_budget: No budget
+      on_track: On track
+      where_it_went: Where it went
+      nothing: Nothing here yet
+      nothing_text: Give your categories a budget to follow them here.
+      edit: Edit
+      money_in: Money in
+      expected_html: You expected %{amount}.
+      see_details: See %{name}
+      set_up_title: No budget for %{month} yet
+      set_up_text: Set one to see how much you have left as the month goes on.
+      copy: Copy %{month}
+      fresh: Start fresh
+      over_allocated: Your categories add up to more than your budget.
+      fix: Fix it
+      pick_month: Pick a month
+    period:
+      label: Period
+      month: 1M
+      quarter: 3M
+      year: 1Y
+      all: All
+      month_long: Past month
+      quarter_long: Past three months
+      year_long: Past year
+      all_long: All time
+      change_month_html: "%{amount} in the past month"
+      change_quarter_html: "%{amount} in the past three months"
+      change_year_html: "%{amount} in the past year"
+      change_all_html: "%{amount} in all"
+      change_since_html: "%{amount} since %{date}"
+    reports:
+      kept: You kept
+      overspent: You spent more than came in
+      kept_most: More than half of what came in this month.
+      kept_share: "%{percent} of what came in this month."
+      overspent_note: Money out was higher than money in this month.
+      even: Nothing came in or went out this month.
+      money_in: Money in
+      money_out: Money out
+      went: Where it went
+      came_from: Where it came from
+      all_categories: All categories
+      nothing_out: Nothing spent this month.
+      nothing_in: Nothing came in this month.
+      last_months: Last 6 months
+      in: In
+      out: Out
+      chart: Money in and money out by month, %{from} to %{to}
+      under_one: under 1%
+      download: Download transactions
+      detailed: Detailed report

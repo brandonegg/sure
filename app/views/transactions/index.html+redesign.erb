@@ -1,0 +1,52 @@
+<% if params[:view] == "table" %>
+  <%= render template: "transactions/index", variants: [] %>
+<% else %>
+  <% redesigned_page(t("redesign.nav.transactions")) %>
+  <div class="su-page" <%= redesign_list_attributes %>>
+    <%= render Redesign::PageHeader.new(title: t("redesign.nav.transactions")) do |header| %>
+      <% header.with_actions do %>
+        <%= render "transactions/redesign/menu" %>
+        <%= render Redesign::Button.new(text: t("redesign.add"), icon: "plus", href: new_transaction_path, class: "max-lg:hidden", data: { turbo_frame: :modal }) %>
+      <% end %>
+    <% end %>
+
+    <%= render "shared/exchange_rate_notes", family: Current.family %>
+
+    <%= form_with url: transactions_path, scope: :q, method: :get, id: "transactions-search",
+          data: { controller: "auto-submit-form", turbo_frame: "redesign_transactions", turbo_action: "advance" } do |form| %>
+      <%= render "transactions/redesign/active_filters", except: [ :search ] %>
+      <label class="su-search">
+        <%= icon "search", color: "current" %>
+        <%= form.search_field :search, value: @q[:search], placeholder: t("redesign.transactions.search_placeholder"),
+              aria: { label: t("redesign.transactions.search") }, data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "input", autosubmit_debounce_timeout: 300 } %>
+      </label>
+    <% end %>
+
+    <%= turbo_frame_tag "redesign_transactions", target: "_top", class: "su-page" do %>
+      <%= render "transactions/redesign/chips" %>
+      <%= render "transactions/redesign/filter_badges" %>
+
+      <% entries = @transactions.map(&:entry) %>
+      <% first = dedupe_transfer_entries(entries).find { |entry| !entry.transaction.transfer? } %>
+      <div class="su-split mt-1">
+        <section class="su-card" aria-label="<%= t("redesign.nav.transactions") %>">
+          <% if entries.any? %>
+            <%= render "transactions/redesign/days", entries: entries, split_parents: @split_parents, selected: first %>
+          <% else %>
+            <%= render Redesign::EmptyState.new(icon: "search", title: t("redesign.transactions.no_match_title"), text: t("redesign.transactions.no_match_text")) %>
+          <% end %>
+          <% if @pagy.pages > 1 || @pagy.count > 10 %>
+            <div class="pt-6"><%= render "shared/pagination", pagy: @pagy %></div>
+          <% end %>
+        </section>
+
+        <% if first %>
+          <div class="hidden lg:block sticky top-0 max-w-[400px]" data-redesign-list-target="panel">
+            <%# The controller loads it, and only where the panel fits. %>
+            <%= turbo_frame_tag "redesign_panel", refresh: "morph", data: { first: transaction_path(first) } %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

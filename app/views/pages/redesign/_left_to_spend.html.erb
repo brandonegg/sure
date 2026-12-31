@@ -1,0 +1,38 @@
+<%# locals: (home:, month_name:) %>
+<%
+  spent = tag.span(whole_money(home.spent), class: "privacy-sensitive")
+  budget = home.budget
+  if budget
+    total = tag.span(whole_money(budget.budgeted_spending_money), class: "privacy-sensitive")
+    label = t(home.over_budget? ? "redesign.home.over_budget" : "redesign.home.left_to_spend", month: month_name)
+    figure = whole_money(home.left.abs)
+    note = t("redesign.home.spent_of_budget_html", spent: spent, budget: total, count: home.days_left)
+  else
+    label = t("redesign.home.spent", month: month_name)
+    figure = whole_money(home.spent)
+    note = t("redesign.home.no_budget")
+  end
+  points = home.spending_points.map { |date, amount| [ amount.amount, t("redesign.home.spent_by", date: redesign_date(date, :short), amount: whole_money(amount)) ] }
+  top = [ points.map(&:first).max, budget&.budgeted_spending ].compact.max
+%>
+<%= render Redesign::AnswerCard.new(label: label, figure: figure) do |card| %>
+  <% card.with_note { note } %>
+  <% card.with_action do %>
+    <%= render Redesign::Button.new(text: budget ? t("redesign.home.see_budget") : t("redesign.home.set_budget"), variant: :hero, href: budgets_path, class: class_names("max-lg:hidden" => budget)) %>
+  <% end %>
+  <% if points.size > 1 && top.positive? %>
+    <% card.with_plot do %>
+      <div class="pt-7">
+        <%= render Redesign::LineChart.new(
+              points: points,
+              min: 0,
+              max: top,
+              limit: budget&.budgeted_spending,
+              limit_label: (t("redesign.home.budget_limit", amount: whole_money(budget.budgeted_spending_money)) if budget),
+              label: t("redesign.home.spending_chart", amount: whole_money(home.spent)),
+              axis: [ redesign_date(home.period.start_date, :short), t("redesign.day.today") ]
+            ) %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

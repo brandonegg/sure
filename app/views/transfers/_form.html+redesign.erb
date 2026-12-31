@@ -1,0 +1,78 @@
+<% account_currencies = Current.family.accounts.map { |a| [a.id, a.currency] }.to_h.to_json %>
+<%# Same fields and controllers as the classic form, with the amount first. %>
+<%= styled_form_with model: transfer, class: "su-form", data: { turbo_frame: "_top", controller: "transfer-form", transfer_form_exchange_rate_url_value: exchange_rate_path, transfer_form_account_currencies_value: account_currencies } do |f| %>
+  <% if transfer.errors.present? %>
+    <div class="text-destructive flex items-center gap-2">
+      <%= icon "circle-alert", size: "sm" %>
+      <p class="text-sm"><%= @transfer.errors.full_messages.to_sentence %></p>
+    </div>
+  <% end %>
+
+  <%# Anti-double-submit token: a fresh UUID per page load, echoed back on
+      submit. TransfersController#create / Transfer::Creator use it to
+      recognize a repeat submission (double-click, retry, or a genuine
+      concurrent race) and avoid creating a duplicate transfer. %>
+  <%= hidden_field_tag "transfer[idempotency_key]", new_transfer_idempotency_key %>
+
+  <%# Hide expense/income tabs when creating a transfer involving an investment or crypto account. %>
+  <% show_type_tabs = true %>
+  <% account_ids = [] %>
+  <% account_ids << @from_account_id if defined?(@from_account_id) && @from_account_id.present? %>
+  <% account_ids << params[:from_account_id] if params[:from_account_id].present? %>
+  <% account_ids << params[:to_account_id] if params[:to_account_id].present? %>
+  <% account_ids << transfer.from_account_id if transfer.respond_to?(:from_account_id) && transfer.from_account_id.present? %>
+  <% account_ids << transfer.to_account_id if transfer.respond_to?(:to_account_id) && transfer.to_account_id.present? %>
+  <% selected_accounts = @accounts.select { |a| account_ids.include?(a.id) } %>
+
+  <% if selected_accounts.any? { |a| a.investment? || a.crypto? } %>
+    <% show_type_tabs = false %>
+  <% end %>
+
+  <% if show_type_tabs %>
+    <section>
+      <%= render "shared/transaction_type_tabs", active_tab: "transfer", account_id: @from_account_id %>
+    </section>
+  <% end %>
+
+  <%= f.number_field :amount, label: t("transfers.form.source_amount"), required: true, min: 0, placeholder: "0", value: transfer.errors.any? ? params.dig(:transfer, :amount) : nil, step: 0.00000001, autofocus: true, container_class: "su-amount", data: { transfer_form_target: "amount", action: "input->transfer-form#onSourceAmountChange" } %>
+
+  <section class="space-y-2">
+    <%= f.collection_select :from_account_id, @accounts, :id, :name, { prompt: t("transfers.form.select_account"), label: t("transfers.form.from"), selected: @from_account_id, variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "fromAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
+    <%= f.collection_select :to_account_id, @accounts, :id, :name, { prompt: t("transfers.form.select_account"), label: t("transfers.form.to"), variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "toAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
+
+    <%= f.date_field :date, value: transfer.inflow_transaction&.entry&.date || Date.current, label: t("transfers.form.date"), required: true, data: { transfer_form_target: "date", action: "change->transfer-form#checkCurrencyDifference" } %>
+
+    <%= render "form_exchange_rate", f: f %>
+  </section>
+
+  <section>
+    <details class="su-fold">
+      <summary class="su-btn su-btn--text su-strong"><%= t("redesign.add_form.transfer_fields") %></summary>
+      <div class="flex flex-col gap-2 pt-2">
+        <%= render DS::TagSelect.new(
+              form: f,
+              tags: @tags,
+              selected_ids: Array(f.object.tag_ids)
+            ) %>
+
+        <%= f.number_field :source_fee_amount,
+              label: t("transfers.form.outgoing_fee"),
+              min: 0,
+              placeholder: "0.00",
+              step: "any",
+              data: { transfer_form_target: "sourceFee" } %>
+
+        <%= f.number_field :destination_fee_amount,
+              label: t("transfers.form.incoming_fee"),
+              min: 0,
+              placeholder: "0.00",
+              step: "any",
+              data: { transfer_form_target: "destinationFee" } %>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <%= f.submit t("redesign.save") %>
+  </section>
+<% end %>

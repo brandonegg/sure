@@ -4,6 +4,12 @@ en:
     appearances:
       show:
         page_title: Appearance
+        design_title: Design
+        design_subtitle: Choose how Sure looks and is laid out
+        design_redesign: New
+        design_redesign_description: Simpler screens with one clear answer at the top of each.
+        design_classic: Classic
+        design_classic_description: The original layout with the account sidebar and dashboard widgets.
         theme_title: Theme
         theme_subtitle: Choose a preferred theme for the app
         theme_dark: Dark

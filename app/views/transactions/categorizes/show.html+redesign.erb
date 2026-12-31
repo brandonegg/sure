@@ -1,0 +1,90 @@
+<%# One question at a time. Transactions that share a name are one step, and the
+    answer covers all of them. %>
+<% redesigned_page(t("redesign.review.title")) %>
+<% entry = @group.entries.first %>
+<% single = @group.entries.one? %>
+<% total = @group.entries.sum(Money.new(0, entry.currency)) { |item| item.amount_money.abs } if @group.entries.map(&:currency).uniq.one? %>
+<% suggested = redesign_suggested_category(@group.display_name) %>
+<% remaining = Transaction::Grouper.strategy.call(Current.annotatable_entries, limit: @total_uncategorized).size %>
+
+<div class="su-review" data-controller="redesign-review" data-action="turbo:morph@document->redesign-review#show"
+     data-redesign-review-remaining-value="<%= remaining %>"
+     data-redesign-review-position-value="<%= @position %>"
+     data-redesign-review-position-text-value="<%= t("redesign.review.position", current: "{current}", total: "{total}") %>"
+     data-redesign-review-saved-text-value="<%= t("redesign.review.saved", category: "{category}") %>">
+  <div class="flex items-center gap-4">
+    <%= render Redesign::IconButton.new(icon: "x", label: t("redesign.review.close"), href: root_path, fill: true) %>
+    <span class="su-meter grow" role="img" aria-label="<%= t("redesign.review.progress") %>"><i data-redesign-review-target="bar" style="width: 0%"></i></span>
+    <span class="su-caption su-strong su-muted" data-redesign-review-target="position"><%= t("redesign.review.left", count: remaining) %></span>
+  </div>
+
+  <section class="su-card flex flex-col items-center text-center gap-1">
+    <%= render Redesign::IconTile.for_category(suggested, size: :lg) %>
+    <h1 class="su-heading mt-3 break-words max-w-full"><%= @group.display_name %></h1>
+    <p class="<%= class_names("su-figure-large privacy-sensitive", "su-pos": entry.amount.negative?) %>"><%= redesign_amount(entry) %></p>
+    <p class="su-caption su-muted"><%= [ redesign_day(entry.date), entry.account.name ].join(" · ") %></p>
+    <% unless single %>
+      <span class="su-tag su-tag--quiet su-caption su-strong mt-3 privacy-sensitive"><%= total ? t("redesign.review.similar", count: @group.entries.size, amount: format_money(total)) : t("transactions.categorizes.show.transaction_count", count: @group.entries.size) %></span>
+    <% end %>
+  </section>
+
+  <%= form_with url: transactions_categorize_path, method: :post, id: "review-form", data: { action: "turbo:submit-end->redesign-review#remember" } do |form| %>
+    <%= form.hidden_field :position, value: @position, id: nil %>
+    <% @group.entries.each do |item| %>
+      <%= hidden_field_tag "entry_ids[]", item.id, id: nil, data: { undo_url: transaction_category_path(item), transaction_id: item.entryable_id } %>
+      <%= hidden_field_tag "all_entry_ids[]", item.id, id: nil %>
+    <% end %>
+
+    <h2 class="su-strong mb-2.5"><%= t("redesign.review.question") %></h2>
+    <div class="flex flex-col gap-2">
+      <% redesign_usual_categories(suggested, limit: single ? 3 : 4).each do |category| %>
+        <button type="submit" name="category_id" value="<%= category.id %>" class="su-row su-option" data-name="<%= category.name %>">
+          <%= render Redesign::IconTile.for_category(category, size: :sm) %>
+          <span class="su-row__t"><span class="su-strong"><%= category.name %></span></span>
+          <% if category == suggested %><span class="su-tag su-tag--ok su-caption su-strong"><%= t("redesign.review.suggested") %></span><% end %>
+        </button>
+      <% end %>
+      <% if single && can_reconcile_account?(entry.account) %>
+        <%= link_to new_transaction_transfer_match_path(entry), class: "su-row su-option", data: { turbo_frame: :modal } do %>
+          <%= render Redesign::IconTile.new(icon: "arrow-left-right", size: :sm) %>
+          <span class="su-row__t"><span class="su-strong"><%= t("redesign.transactions.transfer") %></span></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="flex justify-between">
+    <%= render Redesign::Button.new(text: t("redesign.review.other"), variant: :text, data: { action: "redesign-review#openPicker" }, aria: { haspopup: "dialog" }) %>
+    <%= render Redesign::Button.new(text: t("redesign.review.skip"), variant: :text, href: transactions_categorize_path(position: @position + 1)) %>
+  </div>
+
+  <div data-redesign-review-target="picker">
+    <%= render DS::Dialog.new(auto_open: false, disable_frame: true, data: { sheet: true }, content_class: "su-dialog lg:!max-w-[440px]") do |dialog| %>
+      <% dialog.with_header(title: t("redesign.review.pick")) %>
+      <% dialog.with_body do %>
+        <div class="flex flex-col gap-3" data-controller="list-filter">
+          <label class="su-field">
+            <%= icon "search", color: "current" %>
+            <input type="search" autocomplete="off" placeholder="<%= t("redesign.review.find") %>" aria-label="<%= t("redesign.review.find") %>"
+                   data-list-filter-target="input" data-action="input->list-filter#filter">
+          </label>
+          <div class="flex flex-col max-h-[50vh] overflow-y-auto" data-list-filter-target="list">
+            <p class="hidden su-muted py-3" data-list-filter-target="emptyMessage"><%= t("redesign.review.none_found") %></p>
+            <% Category::Group.for(@categories).each do |group| %>
+              <% [ group.category, *group.subcategories ].each do |category| %>
+                <button type="submit" form="review-form" name="category_id" value="<%= category.id %>" data-name="<%= category.name %>"
+                        data-filter-name="<%= category.display_name_with_parent %>"
+                        class="<%= class_names("filterable-item su-row", "ml-6": category.parent_id) %>">
+                  <%= render Redesign::IconTile.for_category(category, size: :sm) %>
+                  <span class="su-row__t"><span class="su-strong"><%= category.name %></span></span>
+                </button>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= render "transactions/categorizes/redesign_toast" %>
+</div>

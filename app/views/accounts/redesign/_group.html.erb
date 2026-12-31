@@ -1,0 +1,26 @@
+<%# locals: (group:, open: false) %>
+<details class="su-group" <%= "open" if open %>>
+  <summary class="su-row">
+    <%= render account_type_tile(group.key) %>
+    <span class="su-row__t">
+      <span class="su-strong"><%= group.name %></span>
+      <span class="su-caption su-muted su-group__closed"><%= t("redesign.accounts.count", count: group.accounts.size) %></span>
+    </span>
+    <span class="su-row__a"><span class="su-strong privacy-sensitive"><%= whole_money(group.total_money) %></span></span>
+    <%= icon "chevron-down", size: "sm", color: "current", class: "su-group__chevron" %>
+  </summary>
+  <div class="su-group__inside">
+    <% group.accounts.each do |account| %>
+      <% foreign = account.currency != group.currency %>
+      <%= render Redesign::Row.new(
+            name: account.name,
+            detail: safe_join([
+              account.short_subtype_label,
+              (tag.span(format_money(account.balance_money), class: "privacy-sensitive") if foreign),
+              (t("redesign.accounts.not_counted") if account.exclude_from_reports?)
+            ].compact, " · "),
+            href: account_path(account),
+            amount: whole_money(Money.new(account.converted_balance, group.currency))) %>
+    <% end %>
+  </div>
+</details>

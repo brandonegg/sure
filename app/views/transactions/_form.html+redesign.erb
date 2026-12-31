@@ -1,0 +1,88 @@
+<%# locals: (entry:, account_currencies:, manual_accounts:, categories:, merchants:, tags:) %>
+<%# Same fields and controllers as the classic form, with the amount first and
+    everything optional folded away. %>
+<% auto_generate_names = Current.family.auto_generate_transaction_names? %>
+
+<%= styled_form_with model: entry, url: transactions_path, class: "su-form", data: { controller: class_names("transaction-form category-suggestion", "transaction-name-preview": auto_generate_names), action: "formdata->category-suggestion#syncName input->category-suggestion#commitFreeText hw-combobox:selection->category-suggestion#onNameSuggestionSelected turbo:before-cache@document->transaction-form#refreshIdempotencyKey pageshow@window->transaction-form#refreshIdempotencyKeyIfPersisted", transaction_form_exchange_rate_url_value: exchange_rate_path, transaction_form_account_currencies_value: account_currencies.to_json } do |f| %>
+  <%= render "shared/form_errors", model: entry if entry.errors.any? %>
+
+  <div data-controller="transaction-type-tabs">
+    <%= render "shared/transaction_type_tabs", active_tab: params[:nature] == "inflow" ? "income" : "expense", account_id: params[:account_id] %>
+    <%= f.hidden_field :nature, value: params[:nature] || "outflow", data: { "transaction-type-tabs-target": "natureField" } %>
+  </div>
+  <%= f.hidden_field :entryable_type, value: "Transaction" %>
+  <%= hidden_field_tag "entry[idempotency_key]", new_transaction_idempotency_key, data: { "transaction-form-target": "idempotencyKey" } %>
+
+  <%= f.money_field :amount,
+        label: t("transactions.form.amount"),
+        required: true,
+        placeholder: "0",
+        autofocus: true,
+        container_class: "money-field-wrapper su-amount",
+        amount_data: { transaction_form_target: "amount", action: "input->transaction-form#onAmountChange" },
+        currency_data: { transaction_form_target: "currency", action: "change->transaction-form#onCurrencyChange" } %>
+
+  <div class="form-field combobox">
+    <%= f.combobox :name,
+          name_suggestions_transactions_path,
+          free_text: true,
+          autocomplete: :list,
+          label: t("redesign.add_form.where"),
+          placeholder: auto_generate_names ? t("transactions.form.description_placeholder_optional") : t("redesign.add_form.where_placeholder"),
+          required: !auto_generate_names,
+          input: { data: { transaction_name_preview_target: "name", category_suggestion_target: "name" } } %>
+  </div>
+
+  <div class="su-pick" data-controller="redesign-category-chips"
+       data-category-suggestion-target="categoryField"
+       data-action="change->category-suggestion#onCategorySelected change->redesign-category-chips#sync">
+    <div class="su-chips" role="group" aria-label="<%= t("redesign.transactions.category") %>">
+      <% redesign_usual_categories(entry.entryable.category).each do |category| %>
+        <button type="button" class="su-chip su-caption su-strong" aria-pressed="<%= category == entry.entryable.category %>"
+                data-redesign-category-chips-target="chip" data-category-id="<%= category.id %>"
+                data-action="redesign-category-chips#pick"><%= category.name %></button>
+      <% end %>
+      <button type="button" class="su-chip su-caption su-strong" aria-pressed="false" aria-haspopup="listbox"
+              data-redesign-category-chips-target="more" data-label="<%= t("redesign.more") %>"
+              data-action="redesign-category-chips#open"><%= t("redesign.more") %></button>
+    </div>
+    <%= f.fields_for :entryable do |ef| %>
+      <%= render DS::CategorySelect.new(
+            form: ef,
+            categories: categories,
+            selected_id: ef.object.category_id,
+            blank_label: t("transactions.form.category_prompt"),
+            locked: Current.family.categories_locked?
+          ) %>
+    <% end %>
+  </div>
+
+  <div class="grid <%= entry.account_id ? "grid-cols-1" : "grid-cols-2" %> gap-2">
+    <% if entry.account_id %>
+      <%= f.hidden_field :account_id, data: { transaction_form_target: "account" } %>
+    <% else %>
+      <%= f.collection_select :account_id, manual_accounts, :id, :name, { prompt: t("transactions.form.account_prompt"), label: t("transactions.form.account"), selected: Current.user.default_account_for_transactions&.id, variant: :logo, searchable: true }, required: true, class: "form-field__input text-ellipsis", data: { transaction_form_target: "account", action: "change->transaction-form#checkCurrencyDifference" } %>
+    <% end %>
+    <%= f.date_field :date,
+          label: t("transactions.form.date"),
+          required: true,
+          min: Entry.min_supported_date,
+          value: f.object.date || Date.current,
+          data: { transaction_form_target: "date", action: "change->transaction-form#checkCurrencyDifference" } %>
+  </div>
+
+  <%= render "form_exchange_rate", f: f %>
+
+  <details class="su-fold">
+    <summary class="su-btn su-btn--text su-strong"><%= t("redesign.add_form.more_fields") %></summary>
+    <div class="flex flex-col gap-2 pt-2">
+      <%= f.fields_for :entryable do |ef| %>
+        <%= render DS::TagSelect.new(form: ef, tags: tags, selected_ids: ef.object.tag_ids) %>
+        <%= render DS::MerchantSelect.new(form: ef, method: :merchant_id, merchants: merchants, selected_id: ef.object.merchant_id, include_blank: t("transactions.form.none"), label: t("transactions.form.merchant_label")) %>
+      <% end %>
+      <%= f.text_area :notes, label: t("redesign.transactions.note"), placeholder: t("redesign.transactions.add_note"), rows: 2 %>
+    </div>
+  </details>
+
+  <%= f.submit t("redesign.save") %>
+<% end %>

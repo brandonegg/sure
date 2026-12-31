@@ -1,0 +1,23 @@
+<%# locals: (entries:, split_parents: {}, selected: nil, show_account: true, totals: true) %>
+<%# Rows under a heading per day, newest first. Shared by Transactions and the
+    single account page. %>
+<% dedupe_transfer_entries(entries).group_by(&:date).each do |date, day| %>
+  <div class="su-day su-caption su-strong">
+    <h2><%= redesign_day(date) %></h2>
+    <% if totals %><span class="privacy-sensitive"><%= redesign_day_total(day) %></span><% end %>
+  </div>
+  <div class="su-rows">
+    <% group_split_entries(day, split_parents).each do |item| %>
+      <% if item.is_a?(EntriesHelper::SplitGroup) %>
+        <%= render Redesign::TransactionRow.new(entry: item.parent, show_account: show_account, split: true) %>
+        <div class="su-sub">
+          <% item.children.each do |child| %>
+            <%= render Redesign::TransactionRow.new(entry: child, show_account: false, frame: "redesign_panel", selected: child == selected) %>
+          <% end %>
+        </div>
+      <% else %>
+        <%= render Redesign::TransactionRow.new(entry: item, show_account: show_account, frame: "redesign_panel", selected: item == selected) %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

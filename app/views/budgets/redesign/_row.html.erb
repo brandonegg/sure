@@ -1,0 +1,27 @@
+<%# locals: (budget_category:, linked: true, small: false) %>
+<% category = budget_category.category %>
+<% limit = Money.new(budget_category.display_budgeted_spending || 0, budget_category.currency) + Money.new(budget_category.display_rolled_over_amount || 0, budget_category.currency) %>
+<% spent = budget_category.actual_spending_money %>
+<% followed = budget_category.budget.initialized? && limit.positive? %>
+<% left = budget_category.available_to_spend_money %>
+<% over = followed && left.negative? %>
+<% amount, detail = if followed
+     [ t(over ? "redesign.budget.amount_over" : "redesign.budget.amount_left", amount: whole_money(left.abs)), t("redesign.budget.of", amount: whole_money(limit)) ]
+   else
+     [ whole_money(spent), (t("redesign.budget.no_budget") if budget_category.budget.initialized?) ]
+   end %>
+<%= render Redesign::Row.new(
+      name: category.display_name,
+      amount: amount,
+      amount_detail: detail,
+      tone: ("su-att" if over),
+      href: (budget_budget_category_path(budget_category.budget, budget_category, **budget_owner_query) if linked),
+      class: ("su-row--meter" if followed),
+      data: (linked ? { turbo_frame: "drawer" } : {})) do |row| %>
+  <% row.with_lead { render(Redesign::IconTile.for_category(category, size: (:sm if small))) } %>
+  <% if followed %>
+    <% row.with_extra do %>
+      <%= render Redesign::Meter.new(percent: over ? 100 : budget_category.percent_of_budget_spent, over: over, label: t("redesign.budget.meter", spent: whole_money(spent), budget: whole_money(limit))) %>
+    <% end %>
+  <% end %>
+<% end %>

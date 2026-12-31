@@ -1,0 +1,18 @@
+<%# locals: (account:) %>
+<%# The same choices as the classic activity menu. A linked crypto account has
+    none. %>
+<% if account.linked? && account.crypto? %>
+<% else %>
+  <%= render DS::Menu.new(variant: "button") do |menu| %>
+    <% menu.with_button(class: "su-btn su-btn--primary su-strong") do %><%= icon "plus", color: "current" %><%= t("redesign.add") %><% end %>
+    <% if account.investment? %>
+      <% menu.with_item(variant: "link", text: t("accounts.show.activity.new_activity"), icon: "arrow-left-right", href: new_trade_path(account_id: account.id), data: { turbo_frame: :modal }) %>
+    <% elsif !account.crypto? %>
+      <% menu.with_item(variant: "link", text: t("accounts.show.activity.new_transaction"), icon: "credit-card", href: new_transaction_path(account_id: account.id), data: { turbo_frame: :modal }) %>
+    <% end %>
+    <% menu.with_item(variant: "link", text: t("accounts.show.activity.new_transfer"), icon: "arrow-right-left", href: new_transfer_path(from_account_id: account.id), data: { turbo_frame: :modal }) %>
+    <% unless account.linked? %>
+      <% menu.with_item(variant: "link", text: t("accounts.show.activity.new_balance"), icon: "circle-dollar-sign", href: new_valuation_path(account_id: account.id), data: { turbo_frame: :modal }) %>
+    <% end %>
+  <% end %>
+<% end %>
