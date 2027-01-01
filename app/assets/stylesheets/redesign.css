@@ -5,7 +5,7 @@
 
 @layer base {
   html[data-design="redesign"] {
-    --su-canvas: #f3f5f1;
+    --su-canvas: #fcfdfb;
     --su-surface: #ffffff;
     --su-surface-hover: #f7f9f5;
     --su-fill: #e9ede6;
@@ -45,7 +45,7 @@
     --su-cat-green-soft: #e2f0dc;
     --su-cat-slate: #555f57;
     --su-cat-slate-soft: #e9ede6;
-    --su-shadow-card: 0 1px 2px rgba(19, 26, 21, 0.04), 0 4px 16px rgba(19, 26, 21, 0.03);
+    --su-shadow-card: 0 0 0 1px rgba(19, 26, 21, 0.06), 0 1px 2px rgba(19, 26, 21, 0.03), 0 4px 16px rgba(19, 26, 21, 0.03);
     --su-shadow-raised: 0 2px 6px rgba(19, 26, 21, 0.06), 0 24px 64px rgba(19, 26, 21, 0.18);
 
     --su-radius-tile: 12px;
