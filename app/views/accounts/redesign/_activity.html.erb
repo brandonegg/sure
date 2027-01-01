@@ -1,0 +1,11 @@
+<%# locals: (account:, entries:, pagy:, split_parents: {}) %>
+<section class="su-card" aria-label="<%= t("accounts.show.activity.title") %>">
+  <% if entries.any? %>
+    <%= render "transactions/redesign/days", entries: entries, split_parents: split_parents, show_account: false, totals: false %>
+    <% if pagy.pages > 1 || pagy.count > 10 %>
+      <div class="pt-6"><%= render "shared/pagination", pagy: pagy %></div>
+    <% end %>
+  <% else %>
+    <%= render Redesign::EmptyState.new(icon: "receipt-text", title: t("redesign.accounts.no_activity"), text: t("redesign.accounts.no_activity_text")) %>
+  <% end %>
+</section>

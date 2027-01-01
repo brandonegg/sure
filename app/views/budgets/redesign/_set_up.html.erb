@@ -1,0 +1,15 @@
+<%# locals: (budget:, source_budget:, month:) %>
+<section class="su-card max-lg:order-2">
+  <%= render Redesign::EmptyState.new(icon: "target", tone: "green", title: t("redesign.budget.set_up_title", month: month), text: t("redesign.budget.set_up_text")) do |state| %>
+    <% state.with_action do %>
+      <div class="flex flex-wrap justify-center gap-2">
+        <% if source_budget %>
+          <%= button_to t("redesign.budget.copy", month: source_budget.name), copy_previous_budget_path(budget, **budget_owner_query), class: "su-btn su-btn--primary su-strong" %>
+          <%= render Redesign::Button.new(text: t("redesign.budget.fresh"), variant: :quiet, href: edit_budget_path(budget, **budget_owner_query)) %>
+        <% else %>
+          <%= render Redesign::Button.new(text: t("redesign.home.set_budget"), href: edit_budget_path(budget, **budget_owner_query)) %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</section>

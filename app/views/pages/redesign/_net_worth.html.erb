@@ -1,0 +1,14 @@
+<%# locals: (home:) %>
+<% series = home.net_worth_series %>
+<% change = series.any? ? series.last.value - series.first.value : nil %>
+<%= render Redesign::Card.new(title: t("redesign.accounts.net_worth"), link: { text: t("redesign.nav.accounts"), href: accounts_path }, class: "max-lg:order-5") do %>
+  <p class="su-figure-medium privacy-sensitive"><%= whole_money(home.net_worth) %></p>
+  <% if change %>
+    <p class="<%= class_names("su-strong mb-5", change.negative? ? "su-att" : "su-pos") %>"><%= t("redesign.accounts.change_this_month_html", amount: redesign_change(change)) %></p>
+    <%= render Redesign::LineChart.new(
+          points: series.map { |point| [ point.value.amount, "#{redesign_date(point.date, :short)}, #{whole_money(point.value)}" ] },
+          height: 72,
+          label: t("redesign.accounts.net_worth_chart", amount: whole_money(home.net_worth))
+        ) %>
+  <% end %>
+<% end %>

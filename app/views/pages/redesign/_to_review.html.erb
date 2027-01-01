@@ -1,0 +1,7 @@
+<%# locals: (home:) %>
+<%= render Redesign::Card.new(title: t("redesign.home.to_review", count: home.review_count), class: "max-lg:order-2") do %>
+  <div class="su-rows">
+    <%= render Redesign::TransactionRow.new(entry: home.next_review) %>
+  </div>
+  <%= render Redesign::Button.new(text: t("redesign.home.review_now"), variant: :quiet, block: true, href: transactions_categorize_path, class: "mt-3") %>
+<% end %>

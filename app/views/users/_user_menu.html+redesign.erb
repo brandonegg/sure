@@ -1,0 +1,60 @@
+<%# locals: (user:, placement: "bottom-end", offset: 8, show_name: false, intro_mode: false) %>
+
+<div data-testid="user-menu">
+  <%= render DS::Popover.new(variant: "button", placement: placement, offset: offset) do |popover| %>
+    <% popover.with_button(class: show_name ? "su-nav w-full" : "su-iconbtn", aria: { label: t("users.user_menu.aria_label", default: "Open account menu") }) do %>
+      <span class="<%= class_names("su-avatar relative overflow-hidden", show_name ? "-mx-1.5" : "w-10! h-10! text-sm!") %>">
+        <%= user.initials %>
+        <% if (photo = user.profile_image&.variant(:small)&.url) %>
+          <%= image_tag photo, alt: "", class: "absolute inset-0 w-full h-full object-cover" %>
+        <% end %>
+      </span>
+      <% if show_name %><span class="truncate"><%= user.first_name.presence || user.display_name %></span><% end %>
+    <% end %>
+
+    <%= popover.with_header do %>
+      <div class="px-4 py-3 text-sm">
+        <p class="font-medium truncate"><%= user.display_name %></p>
+        <% if user.display_name != user.email %>
+          <p class="text-secondary truncate"><%= user.email %></p>
+        <% end %>
+        <% if self_hosted? %>
+          <p class="text-secondary mt-2">
+            <%= t("users.user_menu.version") %>
+            <%= link_to Sure.version.to_release_tag, "https://github.com/we-promise/sure/releases/tag/#{Sure.version.to_release_tag}", target: "_blank", rel: "noopener", class: "hover:underline" %>
+            <% if Sure.commit_sha.present? %>
+              (<%= link_to Sure.commit_sha.first(7), "https://github.com/we-promise/sure/commit/#{Sure.commit_sha}", target: "_blank", rel: "noopener", class: "hover:underline" %>)
+            <% end %>
+          </p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% popover.with_custom_content do %>
+      <%# Places the phone tab bar has no room for. %>
+      <div class="lg:hidden border-b border-tertiary pb-1 mb-1">
+        <% [ redesign_places.last, *redesign_extra_places ].each do |place| %>
+          <%= render DS::MenuItem.new(variant: "link", roving: false, text: place[:name], icon: place[:icon], href: place[:path], data: { turbo_prefetch: place.fetch(:prefetch, true) }) %>
+        <% end %>
+        <% if Current.family.assistant_enabled? %>
+          <%= render DS::MenuItem.new(variant: "link", roving: false, text: t("redesign.nav.ask"), icon: "message-circle", href: chats_path) %>
+        <% end %>
+      </div>
+
+      <button type="button" class="flex items-center gap-2 p-2 rounded-md w-full focus-ring hover:bg-container-hover text-sm text-primary"
+              data-action="click->privacy-mode#toggle" data-privacy-mode-target="toggle" aria-pressed="false">
+        <%= icon("eye-off", data: { privacy_mode_target: "iconOff" }) %>
+        <%= icon("eye", class: "hidden", data: { privacy_mode_target: "iconOn" }) %>
+        <%= t("redesign.hide_amounts") %>
+      </button>
+      <%= render DS::MenuItem.new(variant: "link", roving: false, text: t("users.user_menu.settings"), icon: "settings", href: accounts_path(manage: 1, return_to: request.fullpath)) %>
+      <%= render DS::MenuItem.new(variant: "link", roving: false, text: t("users.user_menu.changelog"), icon: "box", href: changelog_path) %>
+      <% if self_hosted? %>
+        <%= render DS::MenuItem.new(variant: "link", roving: false, text: t("users.user_menu.feedback"), icon: "megaphone", href: feedback_path) %>
+      <% end %>
+      <%= render DS::MenuItem.new(variant: "link", roving: false, text: t("users.user_menu.contact"), icon: "message-square-more", href: "https://discord.gg/36ZGBsxYEK", target: "_blank", rel: "noopener noreferrer") %>
+      <%= render DS::MenuItem.new(variant: "divider") %>
+      <%= render DS::MenuItem.new(variant: "button", roving: false, text: t("users.user_menu.log_out"), icon: "log-out", href: session_path(Current.session), method: :delete) %>
+    <% end %>
+  <% end %>
+</div>

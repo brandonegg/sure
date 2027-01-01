@@ -1,0 +1,5 @@
+<% if @report.is_a?(Redesign::ReportPage) %>
+  <%= render "reports/redesign/month", report: @report %>
+<% else %>
+  <%= render template: "reports/index", variants: [] %>
+<% end %>

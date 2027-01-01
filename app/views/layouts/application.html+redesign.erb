@@ -1,0 +1,101 @@
+<%# The redesigned shell: five places, one Add action, and everything else in
+    the quiet group at the foot of the sidebar or in the account menu. %>
+<% assistant_enabled = Current.family.assistant_enabled? %>
+<% places = redesign_places %>
+<% chat_page = page_active?(chats_path) %>
+
+<%= render "layouts/shared/htmldoc", sidebar_aware: true do %>
+  <div class="su su-shell"
+       data-controller="app-layout privacy-mode"
+       data-app-layout-expanded-sidebar-class="w-full"
+       data-app-layout-collapsed-sidebar-class="w-0 overflow-hidden"
+       data-app-layout-user-id-value="<%= Current.user.id %>">
+    <%= link_to t("layouts.application.skip_to_main"), "#main",
+        class: "sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-container focus:text-primary focus:shadow-border-xs" %>
+
+    <nav class="su-side" aria-label="<%= t("redesign.nav.label") %>">
+      <%= link_to root_path, class: "su-side__logo su-focus rounded-xl" do %>
+        <%= image_tag "logomark-color.svg", alt: product_name %>
+      <% end %>
+
+      <% places.each do |place| %>
+        <%= render "layouts/shared/redesign_nav_link", **place %>
+      <% end %>
+
+      <div class="su-side__end">
+        <% redesign_extra_places.each do |place| %>
+          <%= render "layouts/shared/redesign_nav_link", **place %>
+        <% end %>
+        <% if assistant_enabled %>
+          <%= render "layouts/shared/redesign_nav_link", name: t("redesign.nav.ask"), path: chats_path, icon: "message-circle", active: chat_page %>
+        <% end %>
+        <% if Current.family.trialing? && !self_hosted? %>
+          <%= render "layouts/shared/redesign_nav_link", name: t("layouts.trial.data_deleted_in_days", days: Current.family.days_left_in_trial), path: upgrade_subscription_path, icon: "clock", active: false %>
+        <% end %>
+        <%= render "users/user_menu", user: Current.user, placement: "top-start", offset: 8, show_name: true %>
+      </div>
+    </nav>
+
+    <%= tag.main id: "main", class: "su-main", data: { app_layout_target: "content", viewport_target: "content", notification_tray_target: "main" } do %>
+      <div class="<%= class_names("su-main__in", "h-full": chat_page) %>">
+        <%= yield :system_alerts %>
+
+        <% unless content_for?(:redesigned_page) %>
+          <div class="su-topbar">
+            <%= link_to root_path, class: "su-focus rounded-xl" do %>
+              <%= image_tag "logomark-color.svg", alt: product_name, class: "w-9 h-9" %>
+            <% end %>
+            <%= render "users/user_menu", user: Current.user, placement: "bottom-end", offset: 8 %>
+          </div>
+          <% if content_for?(:breadcrumbs) %>
+            <div class="mb-4"><%= yield :breadcrumbs %></div>
+          <% elsif !chat_page %>
+            <div class="mb-4"><%= render "layouts/shared/breadcrumbs", breadcrumbs: breadcrumbs %></div>
+          <% end %>
+        <% end %>
+
+        <% if content_for?(:page_header) %>
+          <%= yield :page_header %>
+        <% end %>
+
+        <%= yield %>
+      </div>
+    <% end %>
+
+    <%# Buttons on Bills and Insights send their prompt into this panel and open
+        it. The chat page has its own copy of the frame. %>
+    <% if assistant_enabled && !chat_page %>
+      <%= tag.aside class: "hidden lg:block relative h-full shrink-0 w-0 overflow-hidden border-l-0 border-divider bg-container",
+            aria: { label: t("redesign.nav.ask") }, inert: true, style: "max-width: 400px",
+            data: { app_layout_target: "rightSidebar" } do %>
+        <div class="flex justify-end p-2">
+          <%= render Redesign::IconButton.new(icon: "x", label: t("ds.dialog.close"), data: { action: "app-layout#toggleRightSidebar" }) %>
+        </div>
+        <div id="chat-container" class="relative h-[calc(100%-60px)] px-4 overflow-y-auto" data-controller="chat hotkey" data-chat-response-timeout-value="<%= Chat.response_timeout_ms %>">
+          <%= turbo_frame_tag chat_frame, src: chat_view_path(@chat), loading: "lazy", class: "h-full" %>
+          <% unless Current.user.ai_enabled? %>
+            <div class="absolute backdrop-blur-lg inset-0 h-full w-full flex flex-col justify-center items-center px-4">
+              <%= render "chats/ai_consent" %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <nav class="su-tabs" aria-label="<%= t("redesign.nav.label") %>" data-viewport-target="bottomNav">
+      <% places.first(2).each do |place| %>
+        <%= render "layouts/shared/redesign_tab", **place %>
+      <% end %>
+      <%= link_to new_transaction_path, class: "su-tab-add", aria: { label: t("redesign.add_transaction") }, data: { turbo_frame: :modal } do %>
+        <%= icon "plus", size: "lg", color: "current" %>
+      <% end %>
+      <% places[2, 2].each do |place| %>
+        <%= render "layouts/shared/redesign_tab", **place %>
+      <% end %>
+    </nav>
+
+    <% if (release_tag = pending_release_tag) %>
+      <%= render "layouts/shared/release_highlight", tag: release_tag %>
+    <% end %>
+  </div>
+<% end %>

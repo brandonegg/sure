@@ -26,6 +26,10 @@ Rails.application.configure do
   # Set default sender email for tests
   ENV["EMAIL_SENDER"] = "hello@example.com"
 
+  # The suite covers the classic templates unless a test switches a user to the
+  # redesign (see test/support/redesign_test_helper.rb).
+  config.x.ui.default_design = "classic"
+
   # Show full error reports and disable caching.
   config.consider_all_requests_local = true
   config.action_controller.perform_caching = false

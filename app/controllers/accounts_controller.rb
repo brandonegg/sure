@@ -18,6 +18,13 @@ class AccountsController < ApplicationController
     .freeze
 
   def index
+    # The redesign splits this page: an overview here, connections and account
+    # settings under Settings.
+    if Current.user.redesigned_ui? && params[:manage].blank?
+      expires_now
+      return render "accounts/overview"
+    end
+
     @accessible_account_ids = Current.user.accessible_accounts.pluck(:id)
     @manual_accounts = family.accounts
           .listable_manual

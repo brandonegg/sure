@@ -1,0 +1,14 @@
+<%# locals: (budget:) %>
+<% spent = whole_money(budget.actual_spending_money) %>
+<% if budget.initialized? %>
+  <% total = whole_money(budget.budgeted_spending_money) %>
+  <% left = budget.available_to_spend_money %>
+  <%= render Redesign::AnswerCard.new(label: left.negative? ? t("redesign.budget.over") : t("redesign.budget.left"), figure: whole_money(left.abs), stacked: true) do |card| %>
+    <% card.with_plot do %>
+      <%= render Redesign::Meter.new(percent: budget.percent_of_budget_spent, label: t("redesign.budget.meter", spent: spent, budget: total)) %>
+      <div class="su-axis privacy-sensitive"><span><%= t("redesign.budget.spent", amount: spent) %></span><span><%= t("redesign.budget.budget", amount: total) %></span></div>
+    <% end %>
+  <% end %>
+<% else %>
+  <%= render Redesign::AnswerCard.new(label: t("redesign.budget.spent_label"), figure: spent) %>
+<% end %>

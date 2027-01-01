@@ -1,0 +1,57 @@
+<% redesigned_page(t("redesign.nav.accounts")) %>
+<% sheet = Current.family.balance_sheet(user: Current.user) %>
+<% groups = sheet.account_groups %>
+<div class="su-page">
+  <%= render Redesign::PageHeader.new(title: t("redesign.nav.accounts")) do |header| %>
+    <% header.with_actions do %>
+      <%= render DS::Menu.new do |menu| %>
+        <% menu.with_item(variant: "link", text: t("redesign.accounts.manage"), href: manage_accounts_path, icon: "settings-2") %>
+        <% menu.with_item(variant: "button", text: t("redesign.accounts.sync"), href: sync_all_accounts_path, method: :post, icon: "refresh-cw") %>
+      <% end %>
+      <%= render Redesign::Button.new(text: t("redesign.accounts.add"), icon: "plus", variant: :quiet, href: new_account_path(return_to: accounts_path), class: "max-lg:hidden", data: { turbo_frame: :modal }) %>
+      <%= render Redesign::IconButton.new(icon: "plus", label: t("redesign.accounts.add"), href: new_account_path(return_to: accounts_path), fill: true, class: "lg:hidden", data: { turbo_frame: :modal }) %>
+    <% end %>
+  <% end %>
+
+  <% if groups.empty? %>
+    <section class="su-card">
+      <%= render Redesign::EmptyState.new(icon: "wallet", tone: "green", title: t("redesign.home.empty_title"), text: t("redesign.home.empty_text")) do |state| %>
+        <% state.with_action { render Redesign::Button.new(text: t("redesign.accounts.add"), href: new_account_path(return_to: accounts_path), data: { turbo_frame: :modal }) } %>
+      <% end %>
+    </section>
+  <% else %>
+    <%= render "shared/exchange_rate_notes", family: Current.family %>
+
+    <% series = sheet.net_worth_series(period: @period) %>
+    <%= render Redesign::AnswerCard.new(label: t("redesign.accounts.net_worth"), figure: whole_money(sheet.net_worth_money)) do |card| %>
+      <% if series.any? %>
+        <% card.with_note { redesign_period_change(series.last.value - series.first.value, @period) } %>
+      <% end %>
+      <% card.with_action do %>
+        <%= render Redesign::Segmented.new(label: t("redesign.period.label"), items: redesign_period_items(@period)) %>
+      <% end %>
+      <% if series.count > 1 %>
+        <% card.with_plot do %>
+          <%= render Redesign::LineChart.new(
+                points: redesign_chart_points(series),
+                label: t("redesign.accounts.balance_chart", name: t("redesign.accounts.net_worth"), amount: whole_money(sheet.net_worth_money)),
+                axis: [ redesign_date(series.first.date, :short), redesign_day(series.last.date) ]) %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <div class="su-cols">
+      <% [ [ t("redesign.accounts.own"), sheet.assets ], [ t("redesign.accounts.owe"), sheet.liabilities ] ].each_with_index do |(title, side), index| %>
+        <% next if side.account_groups.empty? %>
+        <%= render Redesign::Card.new(title: title) do |card| %>
+          <% card.with_aside do %><span class="su-strong privacy-sensitive"><%= whole_money(side.total_money) %></span><% end %>
+          <div class="su-rows">
+            <% side.account_groups.each_with_index do |group, position| %>
+              <%= render "accounts/redesign/group", group: group, open: index.zero? && position.zero? %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

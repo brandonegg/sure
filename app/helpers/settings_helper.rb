@@ -40,7 +40,7 @@ module SettingsHelper
     adjacent = visible_settings[adjacent_index]
 
     render partial: "settings/settings_nav_link_large", locals: {
-      path: send(adjacent[:path]),
+      path: adjacent[:path] == :accounts_path ? manage_accounts_path : send(adjacent[:path]),
       direction: offset > 0 ? "next" : "previous",
       title: setting_name(adjacent)
     }

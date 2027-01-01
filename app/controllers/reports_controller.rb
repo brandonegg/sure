@@ -29,6 +29,11 @@ class ReportsController < ApplicationController
   # built while the member waits only the first time or on `refresh`.
   def index
     setup_report_period(show_flash: true)
+    if simple_report?
+      @report = Redesign::ReportPage.new(family: Current.family, user: Current.user, period: @period)
+      return
+    end
+
     refresh = params[:refresh].present?
     served = PageCache.serve(
       report_body_cache_key,
@@ -170,6 +175,13 @@ class ReportsController < ApplicationController
   end
 
   private
+    # The redesigned Reports covers one month. Other periods, filters and the
+    # detailed sections stay on the classic report.
+    def simple_report?
+      Current.user.redesigned_ui? && params[:view] != "detailed" && @period_type == :monthly &&
+        request.query_parameters.keys.all? { |key| key.in?(%w[period_type start_date end_date locale]) }
+    end
+
     # A blank period_type (`?period_type=`) means the default, as report_query keys it.
     def requested_period_type
       params[:period_type].presence&.to_sym || :monthly

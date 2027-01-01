@@ -1,0 +1,12 @@
+<%# locals: (home:) %>
+<%= render Redesign::Card.new(title: t("redesign.home.latest"), link: { text: t("redesign.home.see_all"), href: transactions_path }, class: "max-lg:order-3") do %>
+  <% if home.latest_entries.any? %>
+    <div class="su-rows">
+      <% home.latest_entries.each do |entry| %>
+        <%= render Redesign::TransactionRow.new(entry: entry, show_account: false) %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="su-muted"><%= t("redesign.transactions.none") %></p>
+  <% end %>
+<% end %>

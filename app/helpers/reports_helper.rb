@@ -7,7 +7,8 @@ module ReportsHelper
       start_date: @start_date,
       end_date: @end_date,
       sort_by: params[:sort_by],
-      sort_direction: params[:sort_direction]
+      sort_direction: params[:sort_direction],
+      view: params[:view]
     )
 
     reports_path(base.merge(overrides).compact)

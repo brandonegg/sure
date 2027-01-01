@@ -1,0 +1,14 @@
+<%# locals: (home:) %>
+<%= render Redesign::Card.new(title: t("redesign.where_it_went"), link: { text: t("redesign.home.all_spending"), href: reports_path }, class: "max-lg:order-4") do %>
+  <% if home.top_spending.any? %>
+    <div class="su-rows">
+      <% home.top_spending.each do |row| %>
+        <%= render Redesign::Row.new(name: row.category.name, amount: whole_money(row.total), href: category_spending_path(row.category, home.period)) do |slot| %>
+          <% slot.with_lead { render Redesign::IconTile.for_category(row.category) } %>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="su-muted"><%= t("redesign.home.nothing_spent") %></p>
+  <% end %>
+<% end %>

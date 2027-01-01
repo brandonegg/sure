@@ -1,0 +1,11 @@
+<%# locals: (name:, path:, icon:, active:, prefetch: true, insights_badge: false) %>
+
+<%= link_to path, class: "su-nav", aria: { current: ("page" if active) }, data: { turbo_prefetch: (false unless prefetch) } do %>
+  <span class="relative flex items-center justify-center w-8 h-8 -m-1.5">
+    <%= icon icon, color: "current" %>
+    <% if insights_badge %>
+      <%= render "layouts/shared/insights_badge", count: Current.family.insights.visible.active.count %>
+    <% end %>
+  </span>
+  <span class="grow"><%= name %></span>
+<% end %>

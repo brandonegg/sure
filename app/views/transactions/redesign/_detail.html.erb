@@ -1,0 +1,56 @@
+<%# locals: (entry:) %>
+<% transaction = entry.transaction %>
+<% category = transaction.category %>
+<div class="flex flex-col items-center text-center gap-1 pb-2">
+  <%= render redesign_entry_tile(entry, size: :lg) %>
+  <h2 class="su-heading mt-3 px-8 break-words max-w-full"><%= entry.name %></h2>
+  <p class="<%= class_names("su-figure-medium privacy-sensitive", "su-pos": entry.amount.negative? && !transaction.transfer?) %>"><%= redesign_amount(entry) %></p>
+  <p class="su-caption su-muted"><%= [ redesign_day(entry.date), entry.account.name ].join(" · ") %></p>
+  <% if transaction.pending? || entry.excluded? %>
+    <span class="su-tag su-tag--quiet su-caption su-strong mt-2"><%= transaction.pending? ? t("redesign.transactions.pending") : t("redesign.transactions.excluded") %></span>
+  <% end %>
+</div>
+
+<% if transaction.category_editable? && can_annotate_entry? %>
+  <div>
+    <p class="su-caption su-strong su-muted mb-2"><%= t("redesign.transactions.category") %></p>
+    <div class="su-chips">
+      <% redesign_usual_categories(category).each do |option| %>
+        <%= form_with url: transaction_category_path(entry), method: :patch do %>
+          <%= hidden_field_tag "entry[entryable_type]", "Transaction", id: nil %>
+          <%= hidden_field_tag "entry[entryable_attributes][id]", transaction.id, id: nil %>
+          <%= hidden_field_tag "entry[entryable_attributes][category_id]", option.id, id: nil %>
+          <button type="submit" class="su-chip su-caption su-strong" aria-pressed="<%= option == category %>"><%= option.name %></button>
+        <% end %>
+      <% end %>
+      <%= render DS::Popover.new(variant: "button", placement: "bottom-start",
+            frame_id: "category_dropdown",
+            frame_src: category_dropdown_path(category_id: transaction.category_id, transaction_id: transaction.id)) do |popover| %>
+        <% popover.with_button(class: "su-chip su-caption su-strong") { t("redesign.more") } %>
+      <% end %>
+    </div>
+  </div>
+
+  <%= render "transactions/redesign/always_use", entry: entry, category: category if category && offer_create_rule? %>
+<% end %>
+
+<% if can_annotate_entry? %>
+  <%= form_with model: entry, scope: :entry, url: transaction_path(entry), method: :patch, data: { controller: "auto-submit-form" } do |form| %>
+    <label class="su-field">
+      <span class="su-field__t">
+        <span class="su-caption su-muted"><%= t("redesign.transactions.note") %></span>
+        <%= form.text_field :notes, placeholder: t("redesign.transactions.add_note"), autocomplete: "off", id: nil,
+              data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "change" } %>
+      </span>
+    </label>
+  <% end %>
+<% elsif entry.notes.present? %>
+  <p class="su-muted"><%= entry.notes %></p>
+<% end %>
+
+<div class="flex gap-2">
+  <% if transaction.splittable? && can_edit_entry? %>
+    <%= render Redesign::Button.new(text: t("redesign.transactions.split"), variant: :quiet, href: new_transaction_split_path(entry), class: "flex-1", data: { turbo_frame: :modal }) %>
+  <% end %>
+  <%= render Redesign::Button.new(text: t("redesign.transactions.more_details"), variant: :quiet, href: transaction_path(entry, view: "full"), class: "flex-1", data: { turbo_frame: "drawer", turbo_prefetch: false }) %>
+</div>

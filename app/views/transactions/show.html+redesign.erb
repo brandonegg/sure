@@ -1,0 +1,23 @@
+<%# Three ways in: the panel beside the list, the dialog that rows open
+    elsewhere, and the full drawer behind "More details". Failed edits come
+    from that drawer, so they render it too. %>
+<% simple = action_name == "show" && params[:view] != "full" %>
+<% if simple && turbo_frame_request_id == "redesign_panel" %>
+  <%= turbo_frame_tag "redesign_panel" do %>
+    <aside class="su-card relative flex flex-col gap-5" aria-label="<%= t("redesign.transactions.details") %>">
+      <%= render Redesign::IconButton.new(icon: "x", label: t("redesign.close"), class: "absolute top-3 right-3", data: { action: "redesign-list#close" }) %>
+      <%= render "transactions/redesign/detail", entry: @entry %>
+    </aside>
+  <% end %>
+<% elsif simple && turbo_frame_request_id == "drawer" %>
+  <%= render DS::Dialog.new(frame: "drawer", data: { sheet: true }, content_class: "su-dialog relative lg:!max-w-[440px]") do |dialog| %>
+    <% dialog.with_header(custom_header: true) do %>
+      <div class="absolute top-3 right-3"><%= render Redesign::IconButton.new(icon: "x", label: t("redesign.close"), data: { action: "DS--dialog#close" }) %></div>
+    <% end %>
+    <% dialog.with_body do %>
+      <div class="su flex flex-col gap-5"><%= render "transactions/redesign/detail", entry: @entry %></div>
+    <% end %>
+  <% end %>
+<% else %>
+  <%= render template: "transactions/show", variants: [] %>
+<% end %>

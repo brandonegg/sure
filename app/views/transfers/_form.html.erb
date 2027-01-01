@@ -47,42 +47,7 @@
           selected_ids: Array(f.object.tag_ids)
         ) %>
 
-    <% convert_input = capture do %>
-      <%= f.number_field :exchange_rate,
-        label: t("shared.exchange_rate_tabs.exchange_rate"),
-        min: "0.00000000000001",
-        step: "0.00000000000001",
-        placeholder: "1.0",
-        class: "form-field__input",
-        data: {
-          transfer_form_target: "exchangeRateField",
-          action: "input->transfer-form#onConvertExchangeRateChange"
-        } %>
-    <% end %>
-
-    <% destination_input = capture do %>
-      <%= tag.input type: "number",
-        id: "transfer_form_destination_amount",
-        class: "form-field__input",
-        min: "0",
-        step: "0.00000001",
-        placeholder: "92",
-        data: {
-          transfer_form_target: "destinationAmount",
-          action: "input->transfer-form#onCalculateRateDestinationAmountChange"
-        } %>
-    <% end %>
-
-    <%= render "shared/exchange_rate_tabs",
-      controller_id: "transfer-form",
-      controller_key: "transfer_form",
-      help_text: t("shared.exchange_rate_tabs.exchange_rate_help"),
-      convert_tab_label: t("shared.exchange_rate_tabs.convert_tab"),
-      calculate_rate_tab_label: t("shared.exchange_rate_tabs.calculate_rate_tab"),
-      destination_amount_label: t("shared.exchange_rate_tabs.destination_amount"),
-      exchange_rate_label: t("shared.exchange_rate_tabs.exchange_rate"),
-      convert_input: convert_input,
-      destination_input: destination_input %>
+    <%= render "form_exchange_rate", f: f %>
   </section>
 
   <section>

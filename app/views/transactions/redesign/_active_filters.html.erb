@@ -1,0 +1,8 @@
+<%# locals: (except: []) %>
+<%# Hidden fields that keep the other filters when one control submits. %>
+<%= hidden_field_tag :per_page, params[:per_page], id: nil if params[:per_page].present? %>
+<% @q.to_h.symbolize_keys.except(*except).each do |key, value| %>
+  <% Array.wrap(value).each do |item| %>
+    <%= hidden_field_tag value.is_a?(Array) ? "q[#{key}][]" : "q[#{key}]", item, id: nil %>
+  <% end %>
+<% end %>

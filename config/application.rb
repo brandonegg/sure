@@ -97,6 +97,8 @@ module Sure
     config.x.ui = ActiveSupport::OrderedOptions.new
     default_layout = ENV.fetch("DEFAULT_UI_LAYOUT", "dashboard")
     config.x.ui.default_layout = default_layout.in?(%w[dashboard intro]) ? default_layout : "dashboard"
+    # Which design people see until they choose one under Settings > Appearance.
+    config.x.ui.default_design = ENV["DEFAULT_UI_DESIGN"] == "classic" ? "classic" : "redesign"
 
     config.x.debug_log = ActiveSupport::OrderedOptions.new
     retention_days = ENV.fetch("DEBUG_LOG_RETENTION_DAYS", "90").to_i

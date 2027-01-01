@@ -1,0 +1,53 @@
+<% if @home.nil? %>
+  <%= render template: "pages/dashboard", variants: [] %>
+<% else %>
+  <% redesigned_page(t("redesign.nav.home")) %>
+  <% month_name = redesign_month_name(@home.period.start_date) %>
+
+  <div class="su-page" <%= redesign_list_attributes %>>
+    <%= render Redesign::PageHeader.new(title: t("redesign.home.greeting", name: Current.user.first_name.presence || Current.user.display_name), eyebrow: redesign_date(@home.today)) do |header| %>
+      <% header.with_actions do %>
+        <button type="button" class="su-iconbtn max-lg:hidden" data-action="click->privacy-mode#toggle" data-privacy-mode-target="toggle"
+                aria-label="<%= t("redesign.hide_amounts") %>" title="<%= t("redesign.hide_amounts") %>" aria-pressed="false">
+          <%= icon "eye", color: "current", data: { privacy_mode_target: "iconOff" } %>
+          <%= icon "eye-off", color: "current", class: "hidden", data: { privacy_mode_target: "iconOn" } %>
+        </button>
+        <% if @home.accounts? %>
+          <%= render Redesign::Button.new(text: t("redesign.add"), icon: "plus", href: new_transaction_path, class: "max-lg:hidden", data: { turbo_frame: :modal }) %>
+        <% end %>
+        <div class="lg:hidden"><%= render "users/user_menu", user: Current.user %></div>
+      <% end %>
+    <% end %>
+
+    <% if @home.accounts? %>
+      <%= render "shared/exchange_rate_notes", family: Current.family %>
+
+      <div class="su-split su-flatten">
+        <div class="su-stack">
+          <div class="max-lg:order-1 max-lg:w-full"><%= render "pages/redesign/left_to_spend", home: @home, month_name: month_name %></div>
+          <div class="su-cols">
+            <%= render "pages/redesign/where_it_went", home: @home %>
+            <%= render "pages/redesign/latest", home: @home %>
+          </div>
+        </div>
+        <div class="su-stack">
+          <%= render "pages/redesign/to_review", home: @home if @home.review_count.positive? %>
+          <%= render "pages/redesign/net_worth", home: @home %>
+          <%= render "pages/redesign/coming_up", home: @home if @home.upcoming.any? %>
+        </div>
+      </div>
+
+      <div class="flex justify-center max-lg:order-7">
+        <%= link_to t("redesign.home.detailed"), root_path(view: "detailed"), class: "su-link su-caption" %>
+      </div>
+    <% else %>
+      <%= render Redesign::Card.new do %>
+        <%= render Redesign::EmptyState.new(icon: "wallet", tone: "green", title: t("redesign.home.empty_title"), text: t("redesign.home.empty_text")) do |empty| %>
+          <% empty.with_action do %>
+            <%= render Redesign::Button.new(text: t("redesign.accounts.add"), icon: "plus", href: new_account_path, data: { turbo_frame: :modal }) %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

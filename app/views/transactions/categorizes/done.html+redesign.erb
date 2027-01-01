@@ -1,0 +1,20 @@
+<% redesigned_page(t("redesign.review.title")) %>
+<% finished = @total_uncategorized.zero? %>
+<div class="su-review" data-controller="redesign-review" data-action="turbo:morph@document->redesign-review#show" data-redesign-review-saved-text-value="<%= t("redesign.review.saved", category: "{category}") %>">
+  <section class="su-card">
+    <%= render Redesign::EmptyState.new(
+          icon: finished ? "check" : "circle-help", tone: finished ? "green" : "slate",
+          title: finished ? t("redesign.review.caught_up") : t("redesign.review.skipped"),
+          text: finished ? t("redesign.review.caught_up_text") : t("redesign.review.skipped_text", count: @total_uncategorized)) do |state| %>
+      <% state.with_action do %>
+        <div class="flex flex-wrap justify-center gap-2">
+          <% unless finished %>
+            <%= render Redesign::Button.new(text: t("redesign.review.start_over"), variant: :quiet, href: transactions_categorize_path) %>
+          <% end %>
+          <%= render Redesign::Button.new(text: t("redesign.review.done"), href: root_path) %>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+  <%= render "transactions/categorizes/redesign_toast" %>
+</div>
